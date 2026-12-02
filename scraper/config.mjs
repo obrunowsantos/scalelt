@@ -37,5 +37,5 @@ export const GENERIC_DOMAINS = [
   'pay.hotmart.com', 'hotmart.com', 'go.hotmart.com', 'kiwify.app', 'pay.kiwify.com.br', 'kiwify.com.br',
   'eduzz.com', 'sun.eduzz.com', 'monetizze.com.br', 'app.monetizze.com.br', 'perfectpay.com.br',
   'clickbank.net', 'hop.clickbank.net', 'shopee.com.br', 'mercadolivre.com.br', 'amazon.com', 'amazon.com.br',
-  'play.google.com', 'apps.apple.com', 'fb.com', 't.me', 'telegram.me', 'forms.gle', 'docs.google.com',
+  'play.google.com', 'apple.com', 'fb.com', 't.me', 'telegram.me', 'forms.gle', 'docs.google.com',
 ];
