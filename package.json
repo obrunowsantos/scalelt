@@ -1,0 +1,17 @@
+{
+  "name": "scalelt",
+  "version": "1.0.0",
+  "description": "Ofertas escaladas do dia (Biblioteca de Anúncios da Meta)",
+  "scripts": {
+    "scrape": "node scraper/run.mjs",
+    "scrape:teste": "node scraper/run.mjs --countries=BR --niches=Emagrecimento,Pets --kw=1",
+    "dev": "npx -y serve -l 5173 ."
+  },
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.65.2"
+  },
+  "private": true
+}

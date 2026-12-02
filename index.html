@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Scalelt — ofertas escaladas do dia</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2307090c'/><path d='M7 22l6-6 4 4 8-9' stroke='%23c6ff3d' stroke-width='3.2' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#12161c"/><path d="M7 22l6-6 4 4 8-9" stroke="#c6ff3d" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <div>
+        <h1>Scalelt</h1>
+        <p class="sub" id="sub">carregando…</p>
+      </div>
+    </div>
+    <div class="top-right">
+      <label class="date">
+        <span>Dia</span>
+        <select id="date"></select>
+      </label>
+    </div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="filters">
+    <div class="row">
+      <div class="chips" id="countries"></div>
+      <input id="q" type="search" placeholder="Buscar página, domínio, promessa…">
+    </div>
+    <div class="row">
+      <div class="chips" id="niches"></div>
+    </div>
+    <div class="row">
+      <div class="chips" id="ranges"></div>
+      <div class="right">
+        <label class="tog"><input type="checkbox" id="onlyOffers" checked> Ocultar marcas</label>
+        <label class="tog"><input type="checkbox" id="onlyNew"> Só novas</label>
+        <label class="tog"><input type="checkbox" id="onlySaved"> ★ Salvas</label>
+        <select id="sort">
+          <option value="score">Score de escala</option>
+          <option value="activeAds">Mais anúncios ativos</option>
+          <option value="daysRunning">Mais tempo no ar</option>
+          <option value="maxDupes">Mais duplicações</option>
+          <option value="growth">Maior crescimento</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <main>
+    <p class="count" id="count"></p>
+    <div class="grid" id="grid"></div>
+  </main>
+
+  <dialog id="modal">
+    <div class="modal-head">
+      <div id="mTitle"></div>
+      <button class="x" onclick="modal.close()" aria-label="Fechar">✕</button>
+    </div>
+    <div id="mBody"></div>
+  </dialog>
+
+  <footer>Dados públicos da Biblioteca de Anúncios da Meta · atualizado 1x por dia · uso pessoal</footer>
+  <script src="assets/app.js"></script>
+</body>
+</html>
