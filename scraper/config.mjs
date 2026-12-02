@@ -25,7 +25,7 @@ export const NICHES = {
   'Artesanato e DIY':{ pt: ['artesanato', 'crochê', 'moldes'], en: ['crochet pattern', 'woodworking plans'], es: ['manualidades', 'crochet'] },
 };
 
-export const SCROLLS_PER_SEARCH = 4;        // cada rolagem traz ~10–30 anúncios
+export const SCROLLS_PER_SEARCH = Number(process.env.SCROLLS || 4); // cada rolagem traz ~10–30 anúncios
 export const DETAIL_PER_COUNTRY = 14;        // candidatos por país que recebem contagem exata
 export const MIN_OFFERS = 15;                // mínimo exibido por dia
 export const MAX_OFFERS = 60;                // máximo salvo por dia
