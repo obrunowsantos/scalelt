@@ -5,6 +5,7 @@
   "scripts": {
     "scrape": "node scraper/run.mjs",
     "build-all": "node scraper/build-all.mjs",
+    "ai": "node scraper/enrich-day.mjs",
     "scrape:teste": "node scraper/run.mjs --countries=BR --niches=Emagrecimento,Pets --kw=1",
     "dev": "npx -y serve -l 5173 ."
   },

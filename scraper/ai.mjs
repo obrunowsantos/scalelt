@@ -25,16 +25,26 @@ function compact(offers) {
 }
 
 async function gemini(prompt, key) {
-  const models = [process.env.GEMINI_MODEL, 'gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'].filter(Boolean);
+  // os aliases "latest" acompanham o modelo mais novo; se um estiver sobrecarregado, tenta de novo e depois o próximo
+  const models = [process.env.GEMINI_MODEL, 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-3.5-flash-lite'].filter(Boolean);
   let last;
   for (const m of models) {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
-      method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
-    });
-    if (r.ok) { const j = await r.json(); return j.candidates?.[0]?.content?.parts?.map((p) => p.text).join('') || ''; }
-    last = `${m}: ${r.status} ${(await r.text()).slice(0, 200)}`;
-    if (r.status !== 404 && r.status !== 400) break;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      let r;
+      try {
+        r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${key}`, {
+          method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(120000),
+          body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.2 } }),
+        });
+      } catch (e) { last = `${m}: ${e.message}`; continue; }
+      if (r.ok) {
+        const j = await r.json();
+        return j.candidates?.[0]?.content?.parts?.filter((p) => !p.thought).map((p) => p.text).join('') || '';
+      }
+      last = `${m}: ${r.status} ${(await r.text()).slice(0, 160).replace(/\s+/g, ' ')}`;
+      if (r.status !== 429 && r.status < 500) break; // 400/404: modelo indisponível, vai para o próximo
+      await new Promise((ok) => setTimeout(ok, 8000 * (attempt + 1)));
+    }
   }
   throw new Error(`Gemini falhou (${last})`);
 }
