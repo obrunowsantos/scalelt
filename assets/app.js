@@ -5,9 +5,14 @@ const fmt = (n) => (n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n >= 1000
 const flag = (cc) => `<img class="fl" src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${cc}">`;
 const dm = (d) => (d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 const RANGES = [['Todos', 0], ['10+', 10], ['50+', 50], ['100+', 100], ['300+', 300], ['1000+', 1000]];
-const SAVED_KEY = 'scalelt:saved';
+const SAVED_KEY = 'scalelt:saved', FILTERS_KEY = 'scalelt:filters';
+const PRODUCTS = [['🎓 Infoproduto', 'infoproduto'], ['📦 Produto físico', 'produto físico'], ['📱 App/software', 'app/software'], ['🛠️ Serviço', 'serviço'], ['🏷️ Marca/varejo', 'marca/varejo']];
 
-const state = { tab: 'hoje', dayData: null, allData: null, data: null, country: 'ALL', niche: 'ALL', min: 0, q: '', sort: 'score', onlyOffers: true, onlyNew: false, onlySaved: false };
+const state = { tab: 'hoje', dayData: null, allData: null, data: null, country: 'ALL', niche: 'ALL', product: 'ALL', min: 0, q: '', sort: 'score', onlyOffers: true, onlyNew: false, onlySaved: false };
+// lembra os filtros escolhidos da última visita
+const KEEP = ['country', 'niche', 'product', 'min', 'onlyOffers'];
+try { Object.assign(state, Object.fromEntries(Object.entries(JSON.parse(localStorage.getItem(FILTERS_KEY) || '{}')).filter(([k]) => KEEP.includes(k)))); } catch {}
+const persist = () => localStorage.setItem(FILTERS_KEY, JSON.stringify(Object.fromEntries(KEEP.map((k) => [k, state[k]]))));
 let saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
 
 async function getJSON(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u); return r.json(); }
@@ -17,7 +22,7 @@ async function init() {
   try { dates = (await getJSON('data/index.json')).dates; } catch {}
   $('#date').innerHTML = dates.map((d, i) => `<option value="${d}">${new Date(d + 'T12:00').toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' })}${i === 0 ? ' · hoje' : ''}</option>`).join('');
   $('#date').onchange = () => load($('#date').value);
-  for (const [id, key] of [['#onlyOffers', 'onlyOffers'], ['#onlyNew', 'onlyNew'], ['#onlySaved', 'onlySaved']]) $(id).onchange = (e) => { state[key] = e.target.checked; render(); };
+  for (const [id, key] of [['#onlyOffers', 'onlyOffers'], ['#onlyNew', 'onlyNew'], ['#onlySaved', 'onlySaved']]) { $(id).checked = state[key]; $(id).onchange = (e) => { state[key] = e.target.checked; render(); }; }
   $('#sort').onchange = (e) => { state.sort = e.target.value; render(); };
   $('#q').oninput = (e) => { state.q = e.target.value.toLowerCase(); render(); };
   $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
@@ -58,6 +63,7 @@ function filtered(ignore = '') {
   return pool().filter((o) =>
     (ignore === 'country' || state.country === 'ALL' || o.country === state.country) &&
     (ignore === 'niche' || state.niche === 'ALL' || o.niche === state.niche) &&
+    (ignore === 'product' || state.product === 'ALL' || o.product === state.product) &&
     (ignore === 'min' || o.activeAds >= state.min) &&
     (!state.onlyOffers || state.onlySaved || o.isOffer !== false) &&
     (!state.onlyNew || o.isNew) &&
@@ -74,12 +80,15 @@ function render() {
   const isAll = state.tab === 'todas';
   const when = new Date(d.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   $('#sub').textContent = isAll ? `${d.offers.length} ofertas encontradas em ${d.days} dia(s) · atualizado em ${when}` : `${d.offers.length} ofertas escaladas · atualizado em ${when}`;
-  const forCountry = filtered('country'), forNiche = filtered('niche');
+  persist();
+  const forCountry = filtered('country'), forNiche = filtered('niche'), forProduct = filtered('product');
   const countBy = (list, k) => list.reduce((m, o) => ((m[o[k]] = (m[o[k]] || 0) + 1), m), {});
   const cc = countBy(forCountry, 'country'), nc = countBy(forNiche, 'niche');
   chips($('#countries'), [['🌎 Todos', 'ALL', forCountry.length], ...d.countries.map((c) => [`${flag(c.code)} ${esc(c.name)}`, c.code, cc[c.code] || 0])], state.country, (v) => { state.country = v; render(); });
   const niches = [...d.niches, 'Outro'].filter((n) => nc[n] || state.niche === n);
   chips($('#niches'), [['Todos os nichos', 'ALL', forNiche.length], ...niches.map((n) => [esc(n), n, nc[n] || 0])], state.niche, (v) => { state.niche = v; render(); });
+  const pc = countBy(forProduct, 'product');
+  chips($('#products'), [['Todos os tipos', 'ALL', forProduct.length], ...PRODUCTS.filter(([, v]) => pc[v] || state.product === v).map(([l, v]) => [l, v, pc[v] || 0])], state.product, (v) => { state.product = v; render(); });
   chips($('#ranges'), RANGES.map(([l, v]) => [v ? `${l} anúncios ativos` : 'Qualquer qtd. de anúncios', v]), state.min, (v) => { state.min = v; render(); });
 
   const growth = (o) => (o.prevActive ? (o.activeAds - o.prevActive) / Math.max(1, o.prevActive) : -1);
@@ -147,7 +156,8 @@ function card(o) {
       </div>
       <div class="tags">
         <span class="tag niche">${esc(o.niche)}</span>
-        ${o.product ? `<span class="tag">${esc(o.product)}</span>` : ''}
+        ${o.product ? `<span class="tag ${o.product === 'infoproduto' ? 'info' : ''}">${esc(o.product)}</span>` : ''}
+        ${o.checkout ? `<span class="tag co" title="plataforma de checkout">${esc(o.checkout)}</span>` : ''}
         ${(o.formats || []).slice(0, 2).map((f) => `<span class="tag">${esc(f.toLowerCase())}</span>`).join('')}
       </div>
       <div class="metrics">

@@ -26,9 +26,27 @@ export const NICHES = {
 };
 
 export const SCROLLS_PER_SEARCH = Number(process.env.SCROLLS || 4); // cada rolagem traz ~10–30 anúncios
-export const DETAIL_PER_COUNTRY = 14;        // candidatos por país que recebem contagem exata
+export const DETAIL_PER_COUNTRY = 18;        // candidatos por país que recebem contagem exata
 export const MIN_OFFERS = 15;                // mínimo exibido por dia
-export const MAX_OFFERS = 60;                // máximo salvo por dia
+export const MAX_OFFERS = 60;                // ofertas por dia (dividido entre os países), fora os infoprodutos extras
+export const INFO_EXTRA = 8;                 // infoprodutos a mais por país, além das ofertas normais
+
+// buscas extras voltadas a infoproduto (2 por dia, em rodízio); o nicho é decidido pela IA
+export const INFO_KEYWORDS = {
+  pt: ['ebook', 'aula gratuita', 'masterclass gratuita', 'método comprovado', 'curso completo', 'desafio de 21 dias', 'mentoria', 'treinamento online'],
+  en: ['ebook', 'free masterclass', 'online course', 'digital guide', 'free training', 'step-by-step program'],
+  es: ['ebook', 'clase gratuita', 'masterclass gratis', 'curso completo', 'método probado', 'guía digital'],
+};
+
+// plataformas de checkout/afiliados: aparecem no card e indicam infoproduto
+export const CHECKOUTS = {
+  'hotmart': 'Hotmart', 'kiwify': 'Kiwify', 'eduzz': 'Eduzz', 'monetizze': 'Monetizze', 'perfectpay': 'PerfectPay',
+  'braip': 'Braip', 'ticto': 'Ticto', 'greenn': 'Greenn', 'cakto': 'Cakto', 'kirvano': 'Kirvano', 'lastlink': 'Lastlink',
+  'pepper': 'Pepper', 'clickbank': 'ClickBank', 'digistore24': 'Digistore24', 'buygoods': 'BuyGoods', 'maxweb': 'MaxWeb',
+  'gumroad': 'Gumroad', 'stan.store': 'Stan', 'teachable': 'Teachable', 'kajabi': 'Kajabi', 'thinkific': 'Thinkific',
+  'systeme.io': 'Systeme.io', 'samcart': 'SamCart', 'thrivecart': 'ThriveCart', 'payhip': 'Payhip',
+};
+export const INFO_CHECKOUTS = ['Hotmart', 'Kiwify', 'Eduzz', 'Monetizze', 'PerfectPay', 'Braip', 'Ticto', 'Greenn', 'Cakto', 'Kirvano', 'Lastlink', 'Pepper', 'ClickBank', 'Digistore24', 'Gumroad', 'Stan', 'Teachable', 'Kajabi', 'Thinkific', 'Systeme.io', 'Payhip'];
 
 // domínios genéricos: não servem para agrupar oferta
 export const GENERIC_DOMAINS = [

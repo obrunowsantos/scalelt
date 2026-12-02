@@ -74,6 +74,9 @@ main { padding: 14px clamp(16px, 4vw, 48px) 40px; }
 .tags { display: flex; gap: 6px; flex-wrap: wrap; }
 .tag { font-size: 11.5px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; color: var(--mute); }
 .tag.niche { color: var(--blue); border-color: #23405e; }
+.tag.info { color: var(--lime); border-color: #4a6116; }
+.tag.co { color: var(--amber); border-color: #5e4a1c; }
+#products .chip:not(.on) { border-style: dashed; }
 .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .m { background: var(--panel2); border-radius: 10px; padding: 7px 9px; }
 .m .num { font-size: 17px; font-weight: 700; }

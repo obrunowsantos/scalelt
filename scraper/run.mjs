@@ -4,7 +4,7 @@ import { chromium } from 'playwright-core';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { COUNTRIES, NICHES, SCROLLS_PER_SEARCH, DETAIL_PER_COUNTRY, MIN_OFFERS, MAX_OFFERS, GENERIC_DOMAINS } from './config.mjs';
+import { COUNTRIES, NICHES, SCROLLS_PER_SEARCH, DETAIL_PER_COUNTRY, MIN_OFFERS, MAX_OFFERS, GENERIC_DOMAINS, INFO_EXTRA, INFO_KEYWORDS, CHECKOUTS, INFO_CHECKOUTS } from './config.mjs';
 import { searchUrl, pageUrl, adUrl, loadLibrary } from './adlibrary.mjs';
 import { enrich } from './ai.mjs';
 import { buildAll } from './build-all.mjs';
@@ -24,6 +24,8 @@ const dayOfYear = Math.floor((now - new Date(now.getUTCFullYear(), 0, 0)) / 864e
 const nowSec = Math.floor(now / 1000);
 const daysSince = (s) => (s ? Math.max(0, Math.round((nowSec - s) / 86400)) : 0);
 
+const checkoutOf = (url) => { const u = (url || '').toLowerCase(); for (const [k, v] of Object.entries(CHECKOUTS)) if (u.includes(k)) return v; return ''; };
+const INFO_RE = /\b(curso|cursos|e-?book|aula|aulas|masterclass|mentoria|m[ée]todo|treinamento|apostila|webin[aá]r(io)?|workshop|imers[aã]o|course|class|training|program|guide|workbook|clase|gu[ií]a|formaci[oó]n|desaf[ií]o|challenge|receit[aá]rio|recetario|pdf)\b/i;
 const isGeneric = (d) => !d || GENERIC_DOMAINS.some((g) => d === g || d.endsWith('.' + g));
 
 function keywordsFor(niche, lang, kwPerNiche) {
@@ -61,27 +63,33 @@ async function main() {
   const groups = new Map();
   let searches = 0, blockedCount = 0;
 
+  async function search(c, niche, kw, info = false) {
+    searches++;
+    let res;
+    try { res = await loadLibrary(page, searchUrl(c.code, kw), SCROLLS_PER_SEARCH); }
+    catch (e) { console.log(`  ! ${c.code} "${kw}": ${e.message}`); return; }
+    if (res.blocked) blockedCount++;
+    console.log(`${c.code} · ${info ? 'Infoproduto' : niche} · "${kw}" → ${res.ads.length} anúncios (${res.count ?? '?'} no total)`);
+    for (const ad of res.ads) {
+      const dom = !isGeneric(ad.domain) ? ad.domain : !isGeneric(ad.caption) ? ad.caption : '';
+      const key = `${c.code}:${dom || 'p' + ad.pageId}`;
+      let g = groups.get(key);
+      if (!g) groups.set(key, (g = { key, country: c.code, domain: dom, niches: {}, keywords: new Set(), pages: new Map(), ads: new Map(), info: false }));
+      if (niche) g.niches[niche] = (g.niches[niche] || 0) + 1;
+      if (info) g.info = true;
+      g.keywords.add(kw);
+      if (!g.pages.has(ad.pageId)) g.pages.set(ad.pageId, { id: ad.pageId, name: ad.pageName, likes: ad.pageLikes, pic: ad.pagePic, uri: ad.pageUri, dupes: 0 });
+      g.pages.get(ad.pageId).dupes += ad.dupes;
+      g.ads.set(ad.id, ad);
+    }
+  }
+
   for (const c of countries) {
-    for (const niche of nicheNames) {
-      for (const kw of keywordsFor(niche, c.lang, kwOverride ?? c.kw ?? 1)) {
-        searches++;
-        let res;
-        try { res = await loadLibrary(page, searchUrl(c.code, kw), SCROLLS_PER_SEARCH); }
-        catch (e) { console.log(`  ! ${c.code} "${kw}": ${e.message}`); continue; }
-        if (res.blocked) blockedCount++;
-        console.log(`${c.code} · ${niche} · "${kw}" → ${res.ads.length} anúncios (${res.count ?? '?'} no total)`);
-        for (const ad of res.ads) {
-          const dom = !isGeneric(ad.domain) ? ad.domain : !isGeneric(ad.caption) ? ad.caption : '';
-          const key = `${c.code}:${dom || 'p' + ad.pageId}`;
-          let g = groups.get(key);
-          if (!g) groups.set(key, (g = { key, country: c.code, domain: dom, niches: {}, keywords: new Set(), pages: new Map(), ads: new Map() }));
-          g.niches[niche] = (g.niches[niche] || 0) + 1;
-          g.keywords.add(kw);
-          if (!g.pages.has(ad.pageId)) g.pages.set(ad.pageId, { id: ad.pageId, name: ad.pageName, likes: ad.pageLikes, pic: ad.pagePic, uri: ad.pageUri, dupes: 0 });
-          g.pages.get(ad.pageId).dupes += ad.dupes;
-          g.ads.set(ad.id, ad);
-        }
-      }
+    for (const niche of nicheNames) for (const kw of keywordsFor(niche, c.lang, kwOverride ?? c.kw ?? 1)) await search(c, niche, kw);
+    if (args.noinfo == null) {
+      const list = INFO_KEYWORDS[c.lang] || [];
+      const n = Math.min(list.length, kwOverride ?? 2);
+      for (let i = 0; i < n; i++) await search(c, null, list[(dayOfYear * n + i) % list.length], true);
     }
   }
   if (searches && blockedCount === searches) throw new Error('A Meta bloqueou todas as buscas (pediu login). Tente rodar localmente.');
@@ -99,8 +107,9 @@ async function main() {
   for (const [code, list] of Object.entries(byCountry)) {
     list.sort((a, b) => pre(b) - pre(a));
     const chosen = [];
-    const mainNiche = (g) => Object.entries(g.niches).sort((a, b) => b[1] - a[1])[0][0];
+    const mainNiche = (g) => Object.entries(g.niches).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Outro';
     for (const n of nicheNames) { const best = list.find((g) => mainNiche(g) === n && !chosen.includes(g)); if (best && pre(best) >= 4) chosen.push(best); }
+    for (const g of list.filter((g) => g.info).slice(0, 4)) if (!chosen.includes(g)) chosen.push(g);
     for (const g of list) { if (chosen.length >= Math.max(DETAIL_PER_COUNTRY, nicheNames.length)) break; if (!chosen.includes(g)) chosen.push(g); }
     for (const g of chosen) {
       const pages = [...g.pages.values()].sort((a, b) => b.dupes - a.dupes).slice(0, 2);
@@ -124,11 +133,14 @@ async function main() {
     const sorted = ads.sort((a, b) => b.dupes - a.dupes || (a.start || 0) - (b.start || 0));
     const pages = [...g.pages.values()].sort((a, b) => b.dupes - a.dupes);
     const main = pages[0];
-    const niche = Object.entries(g.niches).sort((a, b) => b[1] - a[1])[0][0];
+    const niche = Object.entries(g.niches).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Outro';
+    const checkout = ads.map((a) => checkoutOf(a.link) || checkoutOf(a.caption)).find(Boolean) || '';
+    const infoText = ads.slice(0, 6).map((a) => `${a.title} ${a.body} ${a.cta}`).join(' ');
     const est = ads.reduce((s, a) => s + a.dupes, 0);
     const o = {
       key: g.key, country: g.country, niche, keywordNiche: niche, keywords: [...g.keywords],
-      domain: g.domain || '',
+      domain: g.domain || '', checkout,
+      infoHint: INFO_CHECKOUTS.includes(checkout) || g.info || INFO_RE.test(infoText),
       pageName: main.name, pageId: main.id, pageLikes: main.likes, pagePic: main.pic, pageUri: main.uri,
       pagesCount: pages.length, otherPages: pages.slice(1, 4).map((p) => p.name),
       activeAds: g.exactActive ?? est, activeExact: g.exactActive != null,
@@ -157,26 +169,33 @@ async function main() {
   const pick = [];
   for (const c of countries) {
     const list = offers.filter((o) => o.country === c.code).sort((a, b) => b.score - a.score);
-    pick.push(...list.slice(0, perCountry + 4));
+    const top = list.slice(0, perCountry + 4);
+    const info = list.filter((o) => o.infoHint && !top.includes(o)).slice(0, INFO_EXTRA + 4);
+    pick.push(...top, ...info);
   }
 
   // IA: nicho, resumo, promessa, gancho; tira o que não é oferta modelável
   const ai = await enrich(pick, nicheNames).catch((e) => (console.log('[ia]', e.message), null));
+  for (const o of pick) o.product = INFO_CHECKOUTS.includes(o.checkout) ? 'infoproduto' : ''; // sem IA, só o checkout decide
   if (ai) {
     for (const o of pick) {
       const r = ai[o.key];
       if (!r) continue;
       if (r.niche && (nicheNames.includes(r.niche) || r.niche === 'Outro')) o.niche = r.niche;
-      Object.assign(o, { summary: r.summary || '', promise: r.promise || '', hook: r.hook || '', product: r.product || '', isOffer: r.isOffer !== false });
+      Object.assign(o, { summary: r.summary || '', promise: r.promise || '', hook: r.hook || '', product: r.product || o.product, isOffer: r.isOffer !== false });
     }
   }
+  const isInfo = (o) => o.product === 'infoproduto' || (!ai && o.infoHint);
   let final = [];
   for (const c of countries) {
     const list = pick.filter((o) => o.country === c.code).sort((a, b) => b.score - a.score);
     const good = list.filter((o) => o.isOffer !== false);
     const fill = list.filter((o) => o.isOffer === false);
-    final.push(...[...good, ...fill].slice(0, perCountry));
+    const base = [...good, ...fill].slice(0, perCountry);
+    const extra = good.filter((o) => isInfo(o) && !base.includes(o)).slice(0, INFO_EXTRA);
+    final.push(...base, ...extra);
   }
+  for (const o of final) delete o.infoHint;
   final.sort((a, b) => b.score - a.score);
   if (final.length < MIN_OFFERS) {
     const extra = offers.filter((o) => !final.includes(o)).sort((a, b) => b.score - a.score);
