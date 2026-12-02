@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { COUNTRIES, NICHES, SCROLLS_PER_SEARCH, DETAIL_PER_COUNTRY, MIN_OFFERS, MAX_OFFERS, GENERIC_DOMAINS } from './config.mjs';
 import { searchUrl, pageUrl, adUrl, loadLibrary } from './adlibrary.mjs';
 import { enrich } from './ai.mjs';
+import { buildAll } from './build-all.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DATA = path.join(ROOT, 'data');
@@ -208,6 +209,7 @@ async function main() {
   fs.writeFileSync(seenFile, JSON.stringify(seen));
   const dates = fs.readdirSync(DATA).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).map((f) => f.slice(0, 10)).sort().reverse();
   fs.writeFileSync(path.join(DATA, 'index.json'), JSON.stringify({ dates }));
+  buildAll();
   console.log(`\n✔ ${final.length} ofertas salvas em data/${today}.json (${out.stats.minutes} min)`);
 }
 

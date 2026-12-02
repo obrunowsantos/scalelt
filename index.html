@@ -21,7 +21,11 @@
       </div>
     </div>
     <div class="top-right">
-      <label class="date">
+      <div class="tabs" id="tabs">
+        <button data-tab="hoje" class="on">Hoje</button>
+        <button data-tab="todas">Todas</button>
+      </div>
+      <label class="date" id="dateWrap">
         <span>Dia</span>
         <select id="date"></select>
       </label>
@@ -50,6 +54,9 @@
           <option value="daysRunning">Mais tempo no ar</option>
           <option value="maxDupes">Mais duplicações</option>
           <option value="growth">Maior crescimento</option>
+          <option value="daysOnRadar" data-all>Mais dias no radar</option>
+          <option value="lastSeen" data-all>Vistas mais recentemente</option>
+          <option value="firstSeen" data-all>Entraram no radar por último</option>
         </select>
       </div>
     </div>

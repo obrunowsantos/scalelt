@@ -3,10 +3,11 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1).replace('.', ',') + ' mil' : String(n));
 const flag = (cc) => `<img class="fl" src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${cc}">`;
+const dm = (d) => (d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 const RANGES = [['Todos', 0], ['10+', 10], ['50+', 50], ['100+', 100], ['300+', 300], ['1000+', 1000]];
 const SAVED_KEY = 'scalelt:saved';
 
-const state = { data: null, country: 'ALL', niche: 'ALL', min: 0, q: '', sort: 'score', onlyOffers: true, onlyNew: false, onlySaved: false };
+const state = { tab: 'hoje', dayData: null, allData: null, data: null, country: 'ALL', niche: 'ALL', min: 0, q: '', sort: 'score', onlyOffers: true, onlyNew: false, onlySaved: false };
 let saved = JSON.parse(localStorage.getItem(SAVED_KEY) || '{}');
 
 async function getJSON(u) { const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(u); return r.json(); }
@@ -19,15 +20,31 @@ async function init() {
   for (const [id, key] of [['#onlyOffers', 'onlyOffers'], ['#onlyNew', 'onlyNew'], ['#onlySaved', 'onlySaved']]) $(id).onchange = (e) => { state[key] = e.target.checked; render(); };
   $('#sort').onchange = (e) => { state.sort = e.target.value; render(); };
   $('#q').oninput = (e) => { state.q = e.target.value.toLowerCase(); render(); };
+  $('#tabs').querySelectorAll('button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
+  $('#sort').querySelectorAll('[data-all]').forEach((op) => (op.hidden = true));
   await load(dates[0]);
 }
 
 async function load(date) {
-  try { state.data = await getJSON(date ? `data/${date}.json` : 'data/latest.json'); }
+  try { state.dayData = await getJSON(date ? `data/${date}.json` : 'data/latest.json'); }
   catch { $('#sub').textContent = 'Ainda não há dados. Rode o agente: npm run scrape'; return; }
-  const d = state.data;
-  const when = new Date(d.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
-  $('#sub').textContent = `${d.offers.length} ofertas escaladas · atualizado em ${when}`;
+  if (state.tab === 'hoje') { state.data = state.dayData; render(); }
+}
+
+async function setTab(tab) {
+  state.tab = tab;
+  $('#tabs').querySelectorAll('button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  $('#dateWrap').style.display = tab === 'todas' ? 'none' : '';
+  $('#sort').querySelectorAll('[data-all]').forEach((op) => (op.hidden = tab !== 'todas'));
+  if (tab !== 'todas' && $('#sort').selectedOptions[0]?.hasAttribute('data-all')) { $('#sort').value = 'score'; state.sort = 'score'; }
+  if (tab === 'todas') {
+    if (!state.allData) {
+      try { state.allData = await getJSON('data/all.json'); }
+      catch { $('#sub').textContent = 'A aba Todas aparece depois da próxima coleta.'; return; }
+    }
+    state.data = state.allData;
+    if (state.sort === 'score') { state.sort = 'lastSeen'; $('#sort').value = 'lastSeen'; }
+  } else state.data = state.dayData;
   render();
 }
 
@@ -54,6 +71,9 @@ function chips(el, items, cur, onPick) {
 
 function render() {
   const d = state.data; if (!d) return;
+  const isAll = state.tab === 'todas';
+  const when = new Date(d.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+  $('#sub').textContent = isAll ? `${d.offers.length} ofertas encontradas em ${d.days} dia(s) · atualizado em ${when}` : `${d.offers.length} ofertas escaladas · atualizado em ${when}`;
   const forCountry = filtered('country'), forNiche = filtered('niche');
   const countBy = (list, k) => list.reduce((m, o) => ((m[o[k]] = (m[o[k]] || 0) + 1), m), {});
   const cc = countBy(forCountry, 'country'), nc = countBy(forNiche, 'niche');
@@ -63,18 +83,26 @@ function render() {
   chips($('#ranges'), RANGES.map(([l, v]) => [v ? `${l} anúncios ativos` : 'Qualquer qtd. de anúncios', v]), state.min, (v) => { state.min = v; render(); });
 
   const growth = (o) => (o.prevActive ? (o.activeAds - o.prevActive) / Math.max(1, o.prevActive) : -1);
-  const list = filtered().sort((a, b) => state.sort === 'growth' ? growth(b) - growth(a) : (b[state.sort] ?? 0) - (a[state.sort] ?? 0) || b.score - a.score);
+  const cmp = (a, b) => { const x = a[state.sort] ?? 0, y = b[state.sort] ?? 0; return typeof x === 'string' ? String(y).localeCompare(String(x)) : y - x; };
+  const list = filtered().sort((a, b) => (state.sort === 'growth' ? growth(b) - growth(a) : cmp(a, b)) || b.score - a.score);
 
   const all = d.offers;
   const top = [...all].sort((a, b) => b.activeAds - a.activeAds)[0];
   const longest = [...all].sort((a, b) => b.daysRunning - a.daysRunning)[0];
-  $('#kpis').innerHTML = [
+  const radar = [...all].sort((a, b) => (b.daysOnRadar || 0) - (a.daysOnRadar || 0))[0];
+  $('#kpis').innerHTML = (isAll ? [
+    [all.length, 'ofertas no histórico'],
+    [all.filter((o) => o.activeToday).length, 'apareceram hoje'],
+    [d.days, 'dias de coleta'],
+    [top ? fmt(top.activeAds) : '—', `máx. ativos · ${esc(top?.pageName || '')}`],
+    [radar ? radar.daysOnRadar + 'd' : '—', `mais dias no radar · ${esc(radar?.pageName || '')}`],
+  ] : [
     [all.length, 'ofertas hoje'],
     [all.filter((o) => o.isNew).length, 'novas no radar'],
     [fmt(d.stats.adsAnalyzed), 'anúncios analisados'],
     [top ? fmt(top.activeAds) : '—', `máx. ativos · ${esc(top?.pageName || '')}`],
     [longest ? longest.daysRunning + 'd' : '—', `mais tempo no ar · ${esc(longest?.pageName || '')}`],
-  ].map(([n, l]) => `<div class="kpi"><div class="num">${n}</div><div class="lab">${l}</div></div>`).join('');
+  ]).map(([n, l]) => `<div class="kpi"><div class="num">${n}</div><div class="lab">${l}</div></div>`).join('');
 
   $('#count').textContent = `${list.length} ofertas${state.onlySaved ? ' salvas' : ''}`;
   $('#grid').innerHTML = list.length ? list.map(card).join('') : `<div class="empty">Nenhuma oferta com esses filtros.</div>`;
@@ -83,6 +111,9 @@ function render() {
 }
 
 const findOffer = (key) => state.data.offers.find((o) => o.key === key) || saved[key];
+const radarBadge = (o) => state.tab === 'todas'
+  ? `<span class="b ${o.activeToday ? 'new' : 'old'}">${o.activeToday ? 'vista hoje' : 'vista em ' + dm(o.lastSeen)}</span><span class="b">desde ${dm(o.firstSeen)} · ${o.daysOnRadar}d no radar</span>`
+  : o.isNew ? '<span class="b new">NOVA</span>' : `<span class="b">${o.timesSeen || 1}º dia no radar</span>`;
 
 function toggleSave(key) {
   if (saved[key]) delete saved[key]; else saved[key] = { ...findOffer(key), savedAt: state.data.date };
@@ -93,16 +124,16 @@ function toggleSave(key) {
 function card(o) {
   const c = o.creatives?.[0] || {};
   const delta = o.prevActive != null ? o.activeAds - o.prevActive : null;
-  const deltaHtml = delta ? `<div class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} vs. ontem</div>` : '';
+  const deltaHtml = delta ? `<div class="${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲' : '▼'} ${Math.abs(delta)} ${state.tab === 'todas' ? 'vs. anterior' : 'vs. ontem'}</div>` : '';
   const initial = esc((o.pageName || '?').trim()[0] || '?');
   return `<article class="card">
     <div class="media" data-open="${esc(o.key)}">
       <div class="ph">${initial}</div>
       ${c.thumb ? `<img loading="lazy" src="${esc(c.thumb)}" alt="" onerror="this.remove()">` : ''}
       <div class="badges">
-        <span class="b rank">#${o.rank}</span>
+        <span class="b rank" title="${state.tab === 'todas' ? 'melhor posição' : 'posição do dia'}">#${o.rank}</span>
         <span class="b">${flag(o.country)}</span>
-        ${o.isNew ? '<span class="b new">NOVA</span>' : `<span class="b">${o.timesSeen || 1}º dia no radar</span>`}
+        ${radarBadge(o)}
         ${o.isOffer === false ? '<span class="b brand">marca</span>' : ''}
         <div class="score"><span class="num">${o.score}</span><span>escala</span></div>
       </div>
@@ -148,7 +179,8 @@ function openOffer(key) {
         <div class="txt">${esc(c.body)}</div>
         <div class="actions"><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener">Abrir anúncio</a>${c.link ? `<a class="btn" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">Link</a>` : ''}</div>
       </div></div>`).join('');
-  $('#mBody').innerHTML = info + extra + `<div class="creatives">${crs}</div>
+  const hist = o.history?.length ? `<div class="hist">${o.history.slice(-14).map((h) => `<span>${dm(h.date)} · <b>${fmt(h.activeAds)}</b> ativos · #${h.rank}</span>`).join('')}</div>` : '';
+  $('#mBody').innerHTML = info + extra + hist + `<div class="creatives">${crs}</div>
     <div class="actions" style="margin-top:16px"><a class="btn pri" href="${esc(o.libraryUrl)}" target="_blank" rel="noopener">Ver todos os anúncios ativos na Biblioteca</a></div>`;
   $('#modal').showModal();
 }
