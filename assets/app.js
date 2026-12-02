@@ -185,4 +185,9 @@ function openOffer(key) {
   $('#modal').showModal();
 }
 
+// botão flutuante no celular: volta aos filtros depois de rolar
+const fab = $('#fab');
+fab.onclick = () => $('#filters').scrollIntoView({ behavior: 'smooth' });
+addEventListener('scroll', () => fab.classList.toggle('show', $('#filters').getBoundingClientRect().bottom < 0), { passive: true });
+
 init();
