@@ -33,7 +33,7 @@ export const INFO_EXTRA = 8;                 // infoprodutos a mais por país, a
 
 // buscas extras voltadas a infoproduto (2 por dia, em rodízio); o nicho é decidido pela IA
 export const INFO_KEYWORDS = {
-  pt: ['ebook', 'aula gratuita', 'masterclass gratuita', 'método comprovado', 'curso completo', 'desafio de 21 dias', 'mentoria', 'treinamento online'],
+  pt: ['ebook', 'aula gratuita', 'masterclass gratuita', 'método comprovado', 'curso completo', 'desafio de 21 dias', 'mentoria', 'treinamento online', 'pdf', 'por apenas' '10 reais', 'pdf por apenas'],
   en: ['ebook', 'free masterclass', 'online course', 'digital guide', 'free training', 'step-by-step program'],
   es: ['ebook', 'clase gratuita', 'masterclass gratis', 'curso completo', 'método probado', 'guía digital'],
 };
