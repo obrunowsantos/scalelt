@@ -2,11 +2,11 @@
 // Cada país usa as palavras-chave no idioma local. Edite à vontade.
 
 export const COUNTRIES = [
-  // nichesPerDay: quantos nichos o país pesquisa por dia (em rodízio). Sem o campo, pesquisa todos.
+  // nichesPerDay (opcional): quantos nichos o país pesquisa por dia, em rodízio. Sem o campo, pesquisa todos.
   { code: 'BR', name: 'Brasil', lang: 'pt', kw: 2 },
-  { code: 'US', name: 'Estados Unidos', lang: 'en', kw: 1, nichesPerDay: 9 },
-  { code: 'MX', name: 'México', lang: 'es', kw: 1, nichesPerDay: 9 },
-  { code: 'ES', name: 'Espanha', lang: 'es', kw: 1, nichesPerDay: 9 },
+  { code: 'US', name: 'Estados Unidos', lang: 'en', kw: 1 },
+  { code: 'MX', name: 'México', lang: 'es', kw: 1 },
+  { code: 'ES', name: 'Espanha', lang: 'es', kw: 1 },
 ];
 
 // nicho -> palavras-chave por idioma. A 1ª é pesquisada todo dia; as demais entram em rodízio diário.
@@ -130,9 +130,9 @@ export const NICHES = {
 };
 
 export const SCROLLS_PER_SEARCH = Number(process.env.SCROLLS || 4); // cada rolagem traz ~10–30 anúncios
-export const DETAIL_PER_COUNTRY = 8;         // candidatos extras por país que recebem contagem exata (além do melhor de cada nicho)
+export const DETAIL_PER_COUNTRY = 12;        // candidatos extras por país que recebem contagem exata (além do melhor de cada nicho)
 export const MIN_OFFERS = 15;                // mínimo exibido por dia
-export const MAX_OFFERS = 80;                // ofertas por dia (dividido entre os países), fora os infoprodutos extras
+export const MAX_OFFERS = 100;               // ofertas por dia (dividido entre os países), fora os infoprodutos extras
 export const INFO_EXTRA = 8;                 // infoprodutos a mais por país, além das ofertas normais
 
 // buscas extras voltadas a infoproduto (2 por dia, em rodízio); o nicho é decidido pela IA

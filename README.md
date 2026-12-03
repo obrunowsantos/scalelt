@@ -6,7 +6,7 @@ Radar pessoal de ofertas escaladas. Todo dia, um agente pesquisa a Biblioteca de
 - `npm run scrape:teste` faz uma rodada rápida (BR, 2 nichos)
 - `npm run dev` abre o site em http://localhost:5173
 - Nichos, palavras-chave e países ficam em `scraper/config.mjs`
-- GitHub Actions (`.github/workflows/daily.yml`) roda todo dia às 06:00 (Brasília) e faz commit dos dados; a Vercel publica sozinha
+- GitHub Actions (`.github/workflows/daily.yml`) começa todo dia às 04:00 (Brasília), termina por volta das 06:00, e faz commit dos dados; a Vercel publica sozinha
 
 Chaves de IA (opcionais, gratuitas), configuradas como secrets do repositório:
 - `GEMINI_API_KEY`: https://aistudio.google.com/apikey
