@@ -101,7 +101,8 @@ export function adsFromConnections(conns) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // abre uma URL da biblioteca, rola e devolve { count, ads }
-export async function loadLibrary(page, url, scrolls) {
+// pageId: quando é a página de um anunciante, só aceita anúncios e contagem dessa página
+export async function loadLibrary(page, url, scrolls, pageId = null) {
   const gql = [];
   const onResp = async (resp) => {
     if (!resp.url().includes('/api/graphql')) return;
@@ -120,11 +121,16 @@ export async function loadLibrary(page, url, scrolls) {
     await sleep(800);
     const html = await page.content();
     const htmlConns = connectionsFromHtml(html);
-    const count = htmlConns.find((c) => typeof c.count === 'number')?.count ?? null;
+    const ownConn = (c) => {
+      if (!pageId) return true;
+      const ids = (c.edges || []).map((e) => e.node?.collated_results?.[0]?.page_id).filter(Boolean);
+      return ids.length > 0 && ids.filter((id) => id === pageId).length / ids.length >= 0.6;
+    };
+    const count = htmlConns.find((c) => typeof c.count === 'number' && ownConn(c))?.count ?? null;
     const conns = [...htmlConns];
     for (const t of gql) conns.push(...connectionsFromGraphql(t));
     const seen = new Set();
-    const ads = adsFromConnections(conns).filter((a) => !seen.has(a.id) && seen.add(a.id));
+    const ads = adsFromConnections(conns).filter((a) => (!pageId || a.pageId === pageId) && !seen.has(a.id) && seen.add(a.id));
     const blocked = !htmlConns.length && /login|entrar|log in/i.test(await page.title());
     return { count, ads, blocked };
   } finally {

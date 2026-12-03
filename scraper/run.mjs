@@ -26,7 +26,11 @@ const daysSince = (s) => (s ? Math.max(0, Math.round((nowSec - s) / 86400)) : 0)
 
 const checkoutOf = (url) => { const u = (url || '').toLowerCase(); for (const [k, v] of Object.entries(CHECKOUTS)) if (u.includes(k)) return v; return ''; };
 const INFO_RE = /\b(curso|cursos|e-?book|aula|aulas|masterclass|mentoria|m[ée]todo|treinamento|apostila|webin[aá]r(io)?|workshop|imers[aã]o|course|class|training|program|guide|workbook|clase|gu[ií]a|formaci[oó]n|desaf[ií]o|challenge|receit[aá]rio|recetario|pdf)\b/i;
-const isGeneric = (d) => !d || GENERIC_DOMAINS.some((g) => d === g || d.endsWith('.' + g));
+// genérico = vazio, não parece domínio ("WhatsApp", "Saiba mais") ou é rede social/marketplace/checkout
+const isGeneric = (d) => {
+  d = (d || '').toLowerCase().trim();
+  return !d || !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d) || GENERIC_DOMAINS.some((g) => d === g || d.endsWith('.' + g));
+};
 
 function keywordsFor(niche, lang, kwPerNiche) {
   const list = NICHES[niche][lang] || [];
@@ -79,7 +83,7 @@ async function main() {
     if (res.blocked) blockedCount++;
     console.log(`${c.code} · ${info ? 'Infoproduto' : niche} · "${kw}" → ${res.ads.length} anúncios (${res.count ?? '?'} no total)`);
     for (const ad of res.ads) {
-      const dom = !isGeneric(ad.domain) ? ad.domain : !isGeneric(ad.caption) ? ad.caption : '';
+      const dom = !isGeneric(ad.domain) ? ad.domain.toLowerCase() : !isGeneric(ad.caption) ? ad.caption.toLowerCase() : '';
       const key = `${c.code}:${dom || 'p' + ad.pageId}`;
       let g = groups.get(key);
       if (!g) groups.set(key, (g = { key, country: c.code, domain: dom, niches: {}, keywords: new Set(), pages: new Map(), ads: new Map(), info: false }));
@@ -94,7 +98,7 @@ async function main() {
 
   for (const c of countries) {
     for (const niche of nichesFor(c)) for (const kw of keywordsFor(niche, c.lang, kwOverride ?? c.kw ?? 1)) await search(c, niche, kw);
-    if (args.noinfo == null) {
+    if (!('noinfo' in args)) {
       const list = INFO_KEYWORDS[c.lang] || [];
       const n = Math.min(list.length, kwOverride ?? 2);
       for (let i = 0; i < n; i++) await search(c, null, list[(dayOfYear * n + i) % list.length], true);
@@ -125,7 +129,7 @@ async function main() {
       let total = 0, ok = false;
       for (const p of pages) {
         try {
-          const res = await loadLibrary(page, pageUrl(code, p.id), 1);
+          const res = await loadLibrary(page, pageUrl(code, p.id), 1, p.id);
           if (typeof res.count === 'number') { total += res.count; ok = true; }
           for (const ad of res.ads) if (!g.ads.has(ad.id)) g.ads.set(ad.id, ad);
           console.log(`  ${code} página "${p.name}" → ${res.count ?? '?'} anúncios ativos`);
