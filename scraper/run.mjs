@@ -36,6 +36,14 @@ function keywordsFor(niche, lang, kwPerNiche) {
   return picks;
 }
 
+// nichos do dia para o país: todos, ou um bloco em rodízio quando o país tem nichesPerDay
+function nichesFor(c) {
+  const n = c.nichesPerDay;
+  if (!n || n >= nicheNames.length || args.niches) return nicheNames;
+  const startAt = (dayOfYear * n + COUNTRIES.findIndex((x) => x.code === c.code) * n) % nicheNames.length; // cada país começa num ponto diferente
+  return Array.from({ length: n }, (_, i) => nicheNames[(startAt + i) % nicheNames.length]);
+}
+
 function browserPath() {
   if (process.env.BROWSER_PATH) return process.env.BROWSER_PATH;
   const brave = process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'BraveSoftware/Brave-Browser/Application/brave.exe');
@@ -85,7 +93,7 @@ async function main() {
   }
 
   for (const c of countries) {
-    for (const niche of nicheNames) for (const kw of keywordsFor(niche, c.lang, kwOverride ?? c.kw ?? 1)) await search(c, niche, kw);
+    for (const niche of nichesFor(c)) for (const kw of keywordsFor(niche, c.lang, kwOverride ?? c.kw ?? 1)) await search(c, niche, kw);
     if (args.noinfo == null) {
       const list = INFO_KEYWORDS[c.lang] || [];
       const n = Math.min(list.length, kwOverride ?? 2);
@@ -110,7 +118,8 @@ async function main() {
     const mainNiche = (g) => Object.entries(g.niches).sort((a, b) => b[1] - a[1])[0]?.[0] || 'Outro';
     for (const n of nicheNames) { const best = list.find((g) => mainNiche(g) === n && !chosen.includes(g)); if (best && pre(best) >= 4) chosen.push(best); }
     for (const g of list.filter((g) => g.info).slice(0, 4)) if (!chosen.includes(g)) chosen.push(g);
-    for (const g of list) { if (chosen.length >= Math.max(DETAIL_PER_COUNTRY, nicheNames.length)) break; if (!chosen.includes(g)) chosen.push(g); }
+    let extra = 0;
+    for (const g of list) { if (extra >= DETAIL_PER_COUNTRY) break; if (!chosen.includes(g)) { chosen.push(g); extra++; } }
     for (const g of chosen) {
       const pages = [...g.pages.values()].sort((a, b) => b.dupes - a.dupes).slice(0, 2);
       let total = 0, ok = false;
