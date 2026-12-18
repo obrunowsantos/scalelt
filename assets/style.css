@@ -34,6 +34,16 @@ select:focus, input:focus { border-color: var(--lime-d); }
   padding: 10px clamp(16px, 4vw, 48px); border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
 .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .row .right { margin-left: auto; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+/* barra de filtros recolhível */
+.fbar { display: none; align-items: center; gap: 12px; }
+.fbar #fsum { color: var(--mute); font-size: 13px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fbar #fsum b { color: var(--text); font-weight: 600; }
+.ftoggle { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 7px 12px; cursor: pointer; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.ftoggle:hover { border-color: var(--lime-d); color: var(--lime); }
+.filters.collapsed { padding-top: 8px; padding-bottom: 8px; }
+.filters.collapsed > .row { display: none; }
+.filters.collapsed > .fbar { display: flex; }
+.filters.collapsed #fshow { background: var(--lime); color: #0b0f05; border-color: var(--lime); }
 #q { flex: 1; min-width: 200px; max-width: 380px; margin-left: auto; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
 .chip { background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; font-size: 13px; white-space: nowrap; }
@@ -128,15 +138,17 @@ footer { color: var(--mute); font-size: 12px; text-align: center; padding: 20px;
 
   .filters { position: static; padding: 8px 0 10px; backdrop-filter: none; gap: 8px; grid-template-columns: minmax(0, 1fr); }
   .row { flex-wrap: nowrap; gap: 8px; padding: 0 14px; }
-  .row:first-child { flex-direction: column-reverse; align-items: stretch; }
+  .fbar + .row { flex-direction: column-reverse; align-items: stretch; }
   .row > * { min-width: 0; }
   .chips { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 -14px; padding: 0 14px; scroll-padding: 0 14px; }
-  .row:first-child .chips { margin: 0 -14px; }
+  .fbar + .row .chips { margin: 0 -14px; }
   .chip { padding: 6px 12px; }
   #q { max-width: none; margin-left: 0; min-width: 0; width: 100%; }
   .row:last-child { flex-direction: column; align-items: stretch; }
   .row .right { margin-left: 0; display: grid; grid-template-columns: repeat(3, auto) ; justify-content: space-between; gap: 8px; }
   .row .right #sort { grid-column: 1 / -1; width: 100%; }
+  .row .right #fhide { grid-column: 1 / -1; }
+  .fbar { padding: 0 14px; }
 
   main { padding: 12px 14px 80px; }
   .grid { grid-template-columns: 1fr; gap: 12px; }

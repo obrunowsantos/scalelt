@@ -35,6 +35,10 @@
   <section class="kpis" id="kpis"></section>
 
   <section class="filters" id="filters">
+    <div class="fbar">
+      <span id="fsum"></span>
+      <button class="ftoggle" id="fshow" type="button" aria-expanded="false">☰ Mostrar filtros</button>
+    </div>
     <div class="row">
       <div class="chips" id="countries"></div>
       <input id="q" type="search" placeholder="Buscar página, domínio, promessa…">
@@ -61,6 +65,7 @@
           <option value="lastSeen" data-all>Vistas mais recentemente</option>
           <option value="firstSeen" data-all>Entraram no radar por último</option>
         </select>
+        <button class="ftoggle" id="fhide" type="button" aria-expanded="true" title="Ocultar a barra de filtros">▲ Ocultar filtros</button>
       </div>
     </div>
   </section>

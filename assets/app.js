@@ -5,7 +5,7 @@ const fmt = (n) => (n == null ? '—' : n >= 1000 ? (n / 1000).toFixed(n >= 1000
 const flag = (cc) => `<img class="fl" src="https://flagcdn.com/w40/${cc.toLowerCase()}.png" alt="${cc}">`;
 const dm = (d) => (d ? new Date(d + 'T12:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) : '');
 const RANGES = [['Todos', 0], ['10+', 10], ['50+', 50], ['100+', 100], ['300+', 300], ['1000+', 1000]];
-const SAVED_KEY = 'scalelt:saved', FILTERS_KEY = 'scalelt:filters';
+const SAVED_KEY = 'scalelt:saved', FILTERS_KEY = 'scalelt:filters', HIDE_KEY = 'scalelt:filtersHidden';
 const PRODUCTS = [['🎓 Infoproduto', 'infoproduto'], ['📦 Produto físico', 'produto físico'], ['📱 App/software', 'app/software'], ['🛠️ Serviço', 'serviço'], ['🏷️ Marca/varejo', 'marca/varejo']];
 
 const state = { tab: 'hoje', dayData: null, allData: null, data: null, country: 'ALL', niche: 'ALL', product: 'ALL', min: 0, q: '', sort: 'score', onlyOffers: true, onlyNew: false, onlySaved: false };
@@ -81,6 +81,7 @@ function render() {
   const when = new Date(d.generatedAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
   $('#sub').textContent = isAll ? `${d.offers.length} ofertas encontradas em ${d.days} dia(s) · atualizado em ${when}` : `${d.offers.length} ofertas escaladas · atualizado em ${when}`;
   persist();
+  renderSummary();
   const forCountry = filtered('country'), forNiche = filtered('niche'), forProduct = filtered('product');
   const countBy = (list, k) => list.reduce((m, o) => ((m[o[k]] = (m[o[k]] || 0) + 1), m), {});
   const cc = countBy(forCountry, 'country'), nc = countBy(forNiche, 'niche');
@@ -199,5 +200,28 @@ function openOffer(key) {
 const fab = $('#fab');
 fab.onclick = () => $('#filters').scrollIntoView({ behavior: 'smooth' });
 addEventListener('scroll', () => fab.classList.toggle('show', $('#filters').getBoundingClientRect().bottom < 0), { passive: true });
+
+// ocultar/mostrar a barra de filtros (lembra a escolha)
+function setFiltersHidden(hidden) {
+  $('#filters').classList.toggle('collapsed', hidden);
+  $('#fshow').setAttribute('aria-expanded', String(!hidden));
+  localStorage.setItem(HIDE_KEY, hidden ? '1' : '');
+}
+function renderSummary() {
+  const d = state.data; if (!d) return;
+  const parts = [];
+  if (state.country !== 'ALL') parts.push(d.countries.find((c) => c.code === state.country)?.name || state.country);
+  if (state.niche !== 'ALL') parts.push(state.niche);
+  if (state.product !== 'ALL') parts.push((PRODUCTS.find(([, v]) => v === state.product)?.[0] || state.product).replace(/^\S+\s/, ''));
+  if (state.min) parts.push(`${state.min}+ anúncios ativos`);
+  if (state.onlyNew) parts.push('só novas');
+  if (state.onlySaved) parts.push('salvas');
+  if (state.q) parts.push(`“${state.q}”`);
+  const n = filtered().length;
+  $('#fsum').innerHTML = `Filtros: <b>${esc(parts.length ? parts.join(' · ') : 'nenhum')}</b> · ${n} ofertas`;
+}
+$('#fhide').onclick = () => setFiltersHidden(true);
+$('#fshow').onclick = () => { setFiltersHidden(false); $('#filters').scrollIntoView({ block: 'nearest' }); };
+setFiltersHidden(!!localStorage.getItem(HIDE_KEY));
 
 init();
